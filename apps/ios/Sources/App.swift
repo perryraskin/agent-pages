@@ -4,7 +4,7 @@ import SwiftUI
     @StateObject private var store = PageStore()
     @State private var document: PageReference?
     var body: some Scene {
-        WindowGroup {
+        AppWindow {
             LibraryView(store: store)
                 .sheet(item: $document) { doc in SnapshotReader(document: doc) }
                 .onOpenURL { url in

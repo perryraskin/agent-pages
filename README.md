@@ -92,6 +92,21 @@ Signing fields are blank. See [Signing.xcconfig.example](apps/ios/Signing.xcconf
 
 `npm test` runs protocol and Python server tests; `npm run test:form` checks the browser interaction. [CI](.github/workflows/ci.yml) also runs native-delivery Python tests on macOS; those are not live iMessage delivery tests.
 
+### iOS Simulator hot reload
+
+Install the shared Mac runtime once with the [runtime installer and setup
+instructions](https://github.com/perryraskin/ClipCue/tree/main/scripts/hot-reload). From
+`apps/ios`, run `xcodegen generate`, open `HermesPages.xcodeproj`, and run the
+HermesPages scheme in Debug on an iOS Simulator. Save a Swift method-body or SwiftUI
+layout edit while the app is running. A successful injection redraws the app window and
+can reset window-local view state. Stored-property changes, signature changes, and asset
+changes require a rebuild.
+
+The Debug Simulator app loads the runtime from the Mac’s Library. Its Messages extension
+uses whole-module compilation in that configuration so InjectionLite can select the host
+app’s single-file compile command for shared Swift sources. Release builds and both
+extensions omit the injection runtime.
+
 ## Safety and licensing
 
 Build trusted Page source only: rendering executes JavaScript on the host. The private API has no application authentication; protect it with loopback or explicit tailnet access controls. Never expose it publicly, upload `.state`, credentials, private libraries or logs, or alter live accounts and security settings during demo work. Shared snapshots are bearer links. Read [security constraints](docs/security.md) before delivery or deployment.
