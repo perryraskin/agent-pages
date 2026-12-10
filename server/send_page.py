@@ -21,12 +21,20 @@ STATE = Path.home() / '.local/share/hermes-pages-ios/delivery'
 PAGES_WEB = os.environ.get('AGENT_PAGES_BASE_URL', 'https://pages.example.invalid')
 ID = re.compile(r'^[a-z0-9][a-z0-9-]{0,120}$')
 
-def reference(slug, root=ROOT):
+def reference(slug, root=ROOT, publication_state=None):
     if not ID.fullmatch(slug): raise ValueError('Invalid Page ID')
-    meta = json.loads((root/'src'/slug/'meta.json').read_text())
-    title = str(meta['title'])
+    meta_file = root / 'src' / slug / 'meta.json'
+    if meta_file.exists() or publication_state is None:
+        meta = json.loads(meta_file.read_text())
+        title = str(meta['title'])
+        body = (root / 'build' / f'{slug}.html').read_text()
+    else:
+        from publishing import Publications
+        published = Publications(publication_state).lookup(slug)
+        if published is None:
+            raise ValueError('Page not found')
+        title, body = published['title'], published['body']
     if len(title) >= 300: raise ValueError('Page title is too long')
-    body=(root/'build'/f'{slug}.html').read_text()
     doc={'version':2, 'pageID':slug, 'title':title, 'html':body}
     if len(json.dumps(doc).encode()) >= 2_000_000: raise ValueError('Page is too large for a native preview')
     return doc
@@ -177,9 +185,10 @@ def send(ref, request_id, device_id=None, transport='auto'):
 if __name__=='__main__':
     a=argparse.ArgumentParser(description=__doc__)
     a.add_argument('slug'); a.add_argument('--send',action='store_true'); a.add_argument('--transport',choices=['auto','card','link','file'],default='auto',help='auto = native card if the private API is live, else link card'); a.add_argument('--device-id', default=os.environ.get('AGENT_PAGES_DEVICE_ID')); a.add_argument('--request-id',default=None); a.add_argument('--output',type=Path)
+    a.add_argument('--state', default=os.environ.get('AGENT_PAGES_STATE', '.state'))
     args=a.parse_args()
     try:
-        ref=reference(args.slug)
+        ref=reference(args.slug, publication_state=args.state)
         if args.transport == 'file':
             if not args.send: raise ValueError('--transport file needs --send')
             send(ref, args.request_id or str(uuid.uuid4()), device_id=args.device_id, transport='file')
