@@ -47,11 +47,26 @@ curl --fail http://127.0.0.1:19133/health
 curl --fail http://127.0.0.1:19133/v1/pages
 ```
 
-The server does not serve the demo at `/` or `/form.html`. The private listener exposes library APIs; the public listener serves token snapshots. See [self hosting](docs/self-host.md) before configuring HTTPS or remote access.
+The server does not serve the demo at `/` or `/form.html`. The private listener exposes the library API and published Page viewer. The public listener serves token snapshots. See [self hosting](docs/self-host.md) before configuring HTTPS or remote access.
+
+## Publish and request feedback
+
+With the private server running, publish a built Page and get its stable URL.
+
+```sh
+python3 cli/pages.py publish apps/web/build/form.html --slug project-review --title "Project review"
+```
+
+Published Pages are listed in the companion app. Readers can open older
+revisions from the browser viewer, and the host can restore one without
+changing the URL. Add `--feedback` from a T3 thread to get a review link whose
+comments go back to that thread through the local relay.
+See [publishing and feedback](cli/README.md) for updates, restores, review links
+and relay setup.
 
 ## Author, render and deliver
 
-Edit [examples/form/page.tsx](examples/form/page.tsx), a default-exported React component importing `Page` from `grok/canvas`, then run `npm run build` again. The [build script](apps/web/scripts/build.mjs) currently targets this example explicitly; it is not a general Page discovery CLI. It writes `build/form.html` and copies [metadata](examples/form/meta.json) into `apps/web/src/form/meta.json`.
+Edit [examples/form/page.tsx](examples/form/page.tsx), a default-exported React component importing `Page` from `grok/canvas`, then run `npm run build` again. The [build script](apps/web/scripts/build.mjs) currently targets this example explicitly; it is not a general TSX build command. It writes `build/form.html` and copies [metadata](examples/form/meta.json) into `apps/web/src/form/meta.json`.
 
 The [canvas implementation](packages/renderer/canvas.tsx) defines available components; [JSON surfaces](packages/renderer/json-surface.tsx) and [A2UI](packages/renderer/a2ui.tsx) are other renderer entrypoints. Read their actual interfaces before generating content. The [reference protocol](packages/protocol/index.mjs) uses version `2`, `pageID` and `html`; the delivery exporter also includes `title`.
 
@@ -90,7 +105,7 @@ xcodebuild \
 
 Signing fields are blank. See [Signing.xcconfig.example](apps/ios/Signing.xcconfig.example) for your own device settings. Existing Hermes document identifiers remain for wire compatibility. Compilation does not establish physical-device delivery support.
 
-`npm test` runs protocol and Python server tests; `npm run test:form` checks the browser interaction. [CI](.github/workflows/ci.yml) also runs native-delivery Python tests on macOS; those are not live iMessage delivery tests.
+`npm test` runs protocol and Python server tests; `npm run test:form` and `npm run test:review` check browser interactions. [CI](.github/workflows/ci.yml) also runs native-delivery Python tests on macOS; those are not live iMessage delivery tests. Run `npm run test:tear` with Bun on PATH after changes. The [Tear models](tests/tear/README.md) cover revision conflicts, comment delivery claims, and working Page leases.
 
 ### iOS Simulator hot reload
 

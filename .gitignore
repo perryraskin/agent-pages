@@ -11,3 +11,5 @@ Signing.xcconfig
 
 *.dylib
 server/native/RenderPagePreview
+
+.tear-failures/
